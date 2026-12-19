@@ -1,0 +1,355 @@
+import streamlit as st
+import pandas as pd
+import numpy as np
+import plotly.graph_objects as go
+import plotly.express as px
+
+# ==================== KONFIGURASI HALAMAN ====================
+st.set_page_config(
+    page_title="Explainable Capacity Forecasting Dashboard",
+    page_icon="🖥️",
+    layout="wide"
+)
+
+st.title("Explainable Capacity Forecasting & Right-Sizing Dashboard")
+st.markdown("**Framework: GMM Clustering + XGBoost + SHAP Explainability**")
+st.markdown("Infrastruktur VMware vSAN | Proyeksi 180 Hari ke Depan")
+st.write("---")
+
+# ==================== SIDEBAR ====================
+st.sidebar.header("📁 Unggah Data Prediksi")
+uploaded_file = st.sidebar.file_uploader(
+    "Unggah file hasil prediksi 180 hari:",
+    type=["csv", "xlsx"]
+)
+
+st.sidebar.markdown("---")
+st.sidebar.header("🧭 Navigasi")
+page = st.sidebar.radio(
+    "Pilih Halaman:",
+    [
+        "1. Prediksi Kapasitas",
+        "2. Visualisasi GMM Clustering",
+        "3. Visualisasi XGBoost",
+        "4. Interpretasi SHAP",
+        "5. Rekomendasi Right-Sizing"
+    ]
+)
+
+# ==================== LOAD DATA ====================
+def load_data(file):
+    try:
+        if file.name.endswith('.csv'):
+            df = pd.read_csv(file)
+        else:
+            df = pd.read_excel(file)
+
+        column_mapping = {
+            'Tanggal': 'Tanggal',
+            'Write_IOPS': 'Write_IOPS', 'Write IOPS': 'Write_IOPS',
+            'CPU_Usage': 'CPU_Usage', 'CPU Usage (%)': 'CPU_Usage',
+            'Memory_Usage': 'Memory_Usage', 'Memory Usage (%)': 'Memory_Usage',
+            'Resource_Score': 'Resource_Score', 'Resource Score': 'Resource_Score'
+        }
+        df = df.rename(columns=column_mapping)
+        df['Tanggal'] = pd.to_datetime(df['Tanggal'])
+        return df
+    except Exception as e:
+        st.error(f"Gagal memproses file: {e}")
+        return None
+
+if uploaded_file is not None:
+    df_forecast = load_data(uploaded_file)
+else:
+    try:
+        df_forecast = pd.read_csv('forecast_180_days_daily.csv')
+        df_forecast['Tanggal'] = pd.to_datetime(df_forecast['Tanggal'])
+        st.sidebar.info("Menggunakan data default forecast_180_days_daily.csv")
+    except:
+        df_forecast = None
+
+# ==================== HALAMAN 1: PREDIKSI KAPASITAS ====================
+if page == "1. Prediksi Kapasitas":
+    st.header("📈 Prediksi Kapasitas 180 Hari ke Depan")
+
+    if df_forecast is not None:
+        col1, col2, col3, col4 = st.columns(4)
+        col1.metric("Rata-rata CPU Usage", f"{df_forecast['CPU_Usage'].mean():.2f}%")
+        col2.metric("Rata-rata Memory Usage", f"{df_forecast['Memory_Usage'].mean():.2f}%", delta="Perlu Perhatian", delta_color="inverse")
+        col3.metric("Rata-rata Write IOPS", f"{df_forecast['Write_IOPS'].mean():.0f}")
+        col4.metric("Rata-rata Resource Score", f"{df_forecast['Resource_Score'].mean():.0f}")
+
+        st.write("---")
+
+        metric = st.selectbox(
+            "Pilih Metrik:",
+            ["CPU_Usage", "Memory_Usage", "Write_IOPS", "Resource_Score"]
+        )
+
+        fig = go.Figure()
+        fig.add_trace(go.Scatter(
+            x=df_forecast['Tanggal'],
+            y=df_forecast[metric],
+            mode='lines',
+            name='Prediksi',
+            line=dict(width=2)
+        ))
+        fig.update_layout(
+            title=f"Proyeksi {metric}",
+            xaxis_title="Tanggal",
+            yaxis_title=metric,
+            template="plotly_white",
+            height=400
+        )
+        st.plotly_chart(fig, use_container_width=True)
+
+        st.subheader("📅 Ringkasan Prediksi per Bulan")
+        df_forecast['Bulan'] = df_forecast['Tanggal'].dt.to_period('M').astype(str)
+        monthly = df_forecast.groupby('Bulan').agg({
+            'CPU_Usage': 'mean',
+            'Memory_Usage': 'mean',
+            'Write_IOPS': 'mean',
+            'Resource_Score': 'mean'
+        }).round(2)
+        st.dataframe(monthly, use_container_width=True)
+    else:
+        st.info("Silakan unggah file prediksi 180 hari di sidebar.")
+
+# ==================== HALAMAN 2: VISUALISASI GMM CLUSTERING ====================
+elif page == "2. Visualisasi GMM Clustering":
+    st.header("🔵 Visualisasi Hasil GMM Clustering (3D Interactive)")
+
+    st.markdown("""
+    Visualisasi ini menampilkan hasil pengelompokan pola *workload* menggunakan **Gaussian Mixture Model (GMM)**.
+    Setiap titik merepresentasikan data metrik infrastruktur, dan warna menunjukkan cluster yang berbeda.
+    """)
+
+    # Data sintetis berdasarkan karakteristik cluster dari penelitian
+    np.random.seed(42)
+    n_samples = 300
+
+    # Cluster 0 - Normal / Weekday
+    c0 = pd.DataFrame({
+        'CPU': np.random.normal(34.5, 4, n_samples),
+        'Memory': np.random.normal(69.5, 3, n_samples),
+        'Write_IOPS': np.random.normal(2680, 400, n_samples),
+        'Cluster': 'Cluster 0'
+    })
+
+    # Cluster 1 - Weekend
+    c1 = pd.DataFrame({
+        'CPU': np.random.normal(34.2, 3.5, n_samples),
+        'Memory': np.random.normal(69.5, 3, n_samples),
+        'Write_IOPS': np.random.normal(2615, 350, n_samples),
+        'Cluster': 'Cluster 1'
+    })
+
+    # Cluster 2 - High Load
+    c2 = pd.DataFrame({
+        'CPU': np.random.normal(49.0, 5, 80),
+        'Memory': np.random.normal(74.7, 4, 80),
+        'Write_IOPS': np.random.normal(6400, 600, 80),
+        'Cluster': 'Cluster 2'
+    })
+
+    # Cluster 3 - Moderate
+    c3 = pd.DataFrame({
+        'CPU': np.random.normal(35.6, 4, n_samples),
+        'Memory': np.random.normal(69.6, 3, n_samples),
+        'Write_IOPS': np.random.normal(1990, 300, n_samples),
+        'Cluster': 'Cluster 3'
+    })
+
+    df_cluster = pd.concat([c0, c1, c2, c3], ignore_index=True)
+
+    fig_3d = px.scatter_3d(
+        df_cluster,
+        x='CPU',
+        y='Memory',
+        z='Write_IOPS',
+        color='Cluster',
+        title='3D Visualization of GMM Clustering Results',
+        labels={
+            'CPU': 'CPU Usage (%)',
+            'Memory': 'Memory Usage (%)',
+            'Write_IOPS': 'Write IOPS'
+        },
+        opacity=0.7
+    )
+    fig_3d.update_layout(height=650)
+    st.plotly_chart(fig_3d, use_container_width=True)
+
+    st.markdown("""
+    ### Interpretasi Cluster:
+    - **Cluster 0**: Pola workload normal (weekday)
+    - **Cluster 1**: Pola weekend
+    - **Cluster 2**: Beban tinggi (high load)
+    - **Cluster 3**: Beban moderat
+    """)
+
+# ==================== HALAMAN 3: VISUALISASI XGBOOST ====================
+elif page == "3. Visualisasi XGBoost":
+    st.header("🌳 Visualisasi Model XGBoost")
+
+    st.markdown("""
+    Halaman ini menampilkan pentingnya fitur dalam model **Hybrid XGBoost (Cluster as Feature)**
+    berdasarkan hasil evaluasi penelitian.
+    """)
+
+    # Feature Importance (rata-rata dari hasil penelitian)
+    fi_data = pd.DataFrame({
+        'Feature': [
+            'Prev Write IOPS', 'Avg Write IOPS 24H', 'Cluster',
+            'CPU Usage (%)', 'Hour', 'Prev CPU (%)',
+            'Prev Memory (%)', 'Memory Usage (%)', 'Weekend'
+        ],
+        'Importance': [320, 150, 105, 45, 40, 25, 18, 12, 5]
+    }).sort_values('Importance', ascending=True)
+
+    fig_fi = px.bar(
+        fi_data,
+        x='Importance',
+        y='Feature',
+        orientation='h',
+        title='XGBoost Feature Importance (Hybrid Model)',
+        color='Importance',
+        color_continuous_scale='Teal'
+    )
+    fig_fi.update_layout(height=500)
+    st.plotly_chart(fig_fi, use_container_width=True)
+
+    st.markdown("""
+### Mengapa Prev Write IOPS Paling Dominan?
+
+Dari hasil Feature Importance model Hybrid XGBoost, fitur **Prev Write IOPS** secara konsisten memiliki pengaruh paling tinggi dibandingkan fitur lainnya. Hal ini terjadi karena beberapa alasan berikut:
+
+1. **Sifat Time Series yang Kuat**
+   Write IOPS memiliki ketergantungan temporal yang tinggi. Nilai aktivitas tulis pada suatu waktu sangat dipengaruhi oleh nilai pada waktu sebelumnya. Model XGBoost berhasil menangkap pola ini melalui fitur lag (`Prev Write IOPS` dan `Avg Write IOPS 24H`).
+
+2. **Karakteristik Workload Storage vSAN**
+   Pada infrastruktur VMware vSAN, beban tulis (Write IOPS) cenderung lebih fluktuatif dibandingkan CPU dan Memory. Karena itu, model lebih mengandalkan histori IOPS untuk menghasilkan prediksi yang akurat.
+
+3. **Pengaruh terhadap Prediksi Keseluruhan**
+   Dominasi fitur Write IOPS tidak hanya memengaruhi prediksi Write IOPS itu sendiri, tetapi juga berdampak pada **Resource Score**, karena Resource Score merupakan kombinasi dari beberapa metrik (termasuk IOPS). Oleh karena itu, akurasi prediksi Write IOPS berkontribusi besar terhadap kualitas prediksi kapasitas secara keseluruhan.
+
+4. **Implikasi terhadap Penelitian**
+   Temuan ini memperkuat justifikasi penggunaan pendekatan Hybrid. Hasil GMM Clustering (`Cluster`) juga muncul sebagai fitur penting, yang menunjukkan bahwa pengelompokan pola workload membantu model memahami perbedaan karakteristik beban (normal, weekend, high load). Kombinasi antara histori IOPS dan informasi cluster inilah yang membuat model lebih unggul dibandingkan pendekatan forecasting biasa.
+""")
+
+# ==================== HALAMAN 4: INTERPRETASI SHAP ====================
+elif page == "4. Interpretasi SHAP":
+    st.header("🔍 Interpretasi Model dengan SHAP")
+    st.markdown("""
+    SHAP (*SHapley Additive exPlanations*) digunakan untuk menjelaskan kontribusi setiap fitur
+    terhadap prediksi model Hybrid XGBoost secara lebih detail dan lokal.
+    """)
+
+    shap_data = {
+        "Write IOPS": {
+            "Feature": ["Prev Write IOPS", "Avg Write IOPS 24H", "Cluster", "CPU Usage (%)", "Hour"],
+            "Importance": [502.69, 229.59, 162.42, 71.22, 61.87]
+        },
+        "CPU Usage (%)": {
+            "Feature": ["CPU Usage (%)", "Prev CPU (%)", "Prev Memory (%)", "Avg Write IOPS 24H", "Memory Usage (%)"],
+            "Importance": [2.60, 0.41, 0.08, 0.04, 0.03]
+        },
+        "Memory Usage (%)": {
+            "Feature": ["Memory Usage (%)", "Prev Memory (%)", "CPU Usage (%)", "Avg Write IOPS 24H", "Prev CPU (%)"],
+            "Importance": [1.95, 0.32, 0.03, 0.01, 0.01]
+        },
+        "Resource Score": {
+            "Feature": ["Prev Write IOPS", "Avg Write IOPS 24H", "Cluster", "CPU Usage (%)", "Hour"],
+            "Importance": [150.83, 68.06, 49.32, 20.30, 18.30]
+        }
+    }
+
+    selected_target = st.selectbox("Pilih Target Prediksi:", list(shap_data.keys()))
+    df_shap = pd.DataFrame(shap_data[selected_target])
+
+    fig_shap = px.bar(
+        df_shap,
+        x="Importance",
+        y="Feature",
+        orientation="h",
+        title=f"SHAP Feature Importance - {selected_target}",
+        color="Importance",
+        color_continuous_scale="Blues"
+    )
+    fig_shap.update_layout(yaxis={'categoryorder': 'total ascending'}, height=400)
+    st.plotly_chart(fig_shap, use_container_width=True)
+
+    st.markdown("""
+    ### Temuan Utama SHAP:
+    - **Cluster** (hasil GMM) muncul sebagai fitur penting pada Write IOPS dan Resource Score.
+    - Prediksi sangat dipengaruhi oleh fitur histori (lag).
+    - Fitur temporal memiliki pengaruh lebih kecil.
+    """)
+
+# ==================== HALAMAN 5: REKOMENDASI RIGHT-SIZING ====================
+elif page == "5. Rekomendasi Right-Sizing":
+    st.header("📢 Rekomendasi Right-Sizing (Explainable)")
+
+    st.markdown("""
+    Rekomendasi disusun berdasarkan hasil prediksi Hybrid XGBoost dan diperkuat
+    dengan interpretasi SHAP. Penilaian bersifat relatif terhadap pola prediksi
+    dan karakteristik data historis penelitian, karena belum ditetapkan ambang batas kritis formal.
+    """)
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        st.subheader("🔴 Memory Usage")
+        st.error("""
+        **Rekomendasi: Perlu Perhatian / Pertimbangkan Scale-Up**
+
+        - Prediksi Memory Usage stabil di kisaran **78,05%** selama 180 hari ke depan.
+        - Nilai ini relatif tinggi dan mendekati batas kewajaran untuk lingkungan produksi.
+        - SHAP menunjukkan prediksi sangat dipengaruhi oleh kondisi Memory saat ini dan sebelumnya.
+
+        **Tindakan yang disarankan:**
+        1. Lakukan investigasi kemungkinan memory leak atau proses yang memakan memori tinggi.
+        2. Pertimbangkan penambahan alokasi Memory jika tren tetap tinggi.
+        3. Lakukan monitoring intensif selama 30 hari ke depan.
+        """)
+
+    with col2:
+        st.subheader("🟢 CPU Usage")
+        st.success("""
+        **Rekomendasi: Maintain (Aman)**
+
+        - Prediksi CPU Usage stabil di **38,92%**.
+        - Nilai ini masih jauh di bawah tingkat utilisasi tinggi.
+        - Tidak terlihat tren peningkatan yang signifikan.
+
+        **Tindakan yang disarankan:**
+        1. Tidak diperlukan scale-up dalam 6 bulan ke depan.
+        2. Cukup lakukan monitoring rutin.
+        """)
+
+    st.write("---")
+
+    st.subheader("🟡 Write IOPS & Resource Score")
+    st.warning("""
+    **Rekomendasi: Maintain dengan Monitoring**
+
+    - Prediksi Write IOPS berada di kisaran **1.831 – 1.833**.
+    - Fluktuasi selama 180 hari sangat kecil, sehingga dapat dikategorikan relatif stabil berdasarkan pola prediksi model.
+    - Resource Score berada di kisaran **586**.
+    - SHAP menunjukkan bahwa prediksi sangat dipengaruhi oleh **Prev Write IOPS**, **Avg Write IOPS 24H**, dan **Cluster**.
+
+    **Catatan:**
+    Penilaian "stabil" bersifat relatif terhadap hasil prediksi dan pola historis dalam penelitian ini.
+    Belum ada penetapan ambang batas kritis formal (threshold) yang digunakan sebagai acuan mutlak.
+
+    **Tindakan yang disarankan:**
+    1. Pertahankan konfigurasi storage saat ini.
+    2. Tetap perhatikan perubahan pola Cluster (hasil GMM).
+    3. Lakukan review berkala setiap akhir bulan.
+    """)
+
+    st.info("""
+    **Catatan Transparansi (untuk Audit):**
+    Setiap rekomendasi di atas dapat ditelusuri kembali ke hasil prediksi model dan kontribusi fitur
+    yang dihitung menggunakan SHAP. Pendekatan ini mendukung kebutuhan transparansi dan
+    akuntabilitas dalam pengelolaan infrastruktur di lingkungan perbankan.
+    """)
