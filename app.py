@@ -449,6 +449,18 @@ elif page == "5. Rekomendasi Right-Sizing":
     1. Pertahankan konfigurasi storage saat ini.
     2. Tetap perhatikan perubahan pola Cluster (hasil GMM).
     3. Lakukan review berkala setiap akhir bulan.
+
+    **Kapan Write IOPS dianggap tidak stabil?**
+
+Write IOPS akan dikategorikan tidak stabil atau perlu perhatian lebih jika hasil prediksi menunjukkan salah satu kondisi berikut:
+- Terdapat **tren peningkatan berkelanjutan** (contoh: naik dari ~1.800 menjadi >2.500 IOPS dalam beberapa bulan)
+- Terjadi **lonjakan tajam** sebesar 50% atau lebih dalam periode singkat
+- Nilai prediksi **mendekati atau melebihi** batas kemampuan kinerja storage yang telah ditetapkan
+- Fluktuasi sangat tinggi dan tidak berpola
+
+Dalam hasil prediksi saat ini, kondisi tersebut **tidak terjadi**, sehingga rekomendasi tetap Maintain dengan Monitoring.
+
+
     """)
 
     st.info("""
