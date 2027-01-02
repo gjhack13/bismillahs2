@@ -269,9 +269,10 @@ elif page == "4. Interpretasi SHAP":
     """)
 
     st.info("""
-    **Perbedaan penting:**
-    - **XGBoost** → menghasilkan angka prediksi
-    - **SHAP** → menjelaskan faktor yang mendorong prediksi tersebut
+    Analisis SHAP menunjukkan bahwa model Hybrid XGBoost dapat diinterpretasikan dengan baik pada seluruh target prediksi. 
+Pada target Write IOPS dan Resource Score, fitur Cluster (hasil GMM) memiliki kontribusi yang signifikan bersama dengan fitur histori Write IOPS. 
+Sementara pada target CPU Usage dan Memory Usage, prediksi didominasi oleh nilai historis fitur itu sendiri. 
+Temuan ini membuktikan bahwa model memanfaatkan hasil clustering secara selektif dan mempelajari pola yang sesuai dengan karakteristik masing-masing metrik.
     """)
 
     shap_data = {
