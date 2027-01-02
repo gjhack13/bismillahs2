@@ -220,6 +220,14 @@ elif page == "3. Visualisasi XGBoost":
     fig_fi.update_layout(height=500)
     st.plotly_chart(fig_fi, use_container_width=True)
 
+    if metric == "Write_IOPS":
+    st.info("""
+    **Mengapa Write IOPS ditampilkan?**  
+    Write IOPS merupakan salah satu metrik kritis pada infrastruktur VMware vSAN karena mencerminkan beban operasi tulis storage. 
+    Dalam penelitian ini, Write IOPS menjadi target prediksi sekaligus fitur yang paling berpengaruh pada model XGBoost 
+    karena memiliki fluktuasi tinggi dan ketergantungan temporal yang kuat.
+    """)
+
     st.markdown("""
 ### Mengapa Prev Write IOPS Paling Dominan?
 
