@@ -384,10 +384,11 @@ elif page == "5. Rekomendasi Right-Sizing":
     - Nilai prediksi **mendekati atau melebihi** batas kemampuan kinerja storage yang telah ditetapkan
     - Fluktuasi sangat tinggi dan tidak berpola
 
-    **Catatan:**
-    Penilaian "stabil" bersifat relatif terhadap hasil prediksi dan pola historis dalam penelitian ini.
-    Belum ada penetapan ambang batas kritis formal (threshold) yang digunakan sebagai acuan mutlak.
+    **Mengapa dikategorikan stabil?**  
+Penilaian dilakukan secara **relatif** terhadap pola prediksi dan data historis, karena dalam penelitian ini belum ditetapkan ambang batas kritis (threshold) yang bersifat mutlak. Write IOPS mengukur kinerja operasi tulis, bukan kapasitas penyimpanan dalam byte. Selama beban operasi tulis diprediksi tetap stabil dan tidak menunjukkan kenaikan berkelanjutan, konfigurasi saat ini masih dianggap memadai.
 
+**Catatan penting:**  
+Tingginya feature importance Write IOPS pada model XGBoost dan SHAP menunjukkan bahwa fitur ini sangat berpengaruh terhadap cara model membuat prediksi, namun **tidak berarti** nilai IOPS-nya berada dalam kondisi kritis.
     **Tindakan yang disarankan:**
     1. Pertahankan konfigurasi storage saat ini.
     2. Tetap perhatikan perubahan pola Cluster (hasil GMM).
@@ -399,78 +400,27 @@ elif page == "5. Rekomendasi Right-Sizing":
     Setiap rekomendasi dapat ditelusuri ke hasil prediksi model dan kontribusi fitur SHAP.
     """)
 
-# ==================== HALAMAN 5: REKOMENDASI RIGHT-SIZING ====================
-elif page == "5. Rekomendasi Right-Sizing":
-    st.header("📢 Rekomendasi Right-Sizing (Explainable)")
+st.write("---")
+st.subheader("💡 Fungsi Model Meskipun Tanpa Threshold Mutlak")
 
-    st.markdown("""
-    Rekomendasi disusun berdasarkan hasil prediksi Hybrid XGBoost dan diperkuat
-    dengan interpretasi SHAP. Penilaian bersifat relatif terhadap pola prediksi
-    dan karakteristik data historis penelitian, karena belum ditetapkan ambang batas kritis formal.
-    """)
+st.info("""
+Meskipun dalam penelitian ini belum ditetapkan ambang batas kritis (threshold) yang bersifat mutlak, 
+model Hybrid GMM-XGBoost + SHAP tetap memiliki fungsi yang jelas, yaitu:
 
-    col1, col2 = st.columns(2)
+1. **Memberikan visibilitas ke depan**  
+   Model memprediksi tren kapasitas hingga 180 hari ke depan sehingga tim infrastruktur tidak hanya bereaksi setelah masalah terjadi.
 
-    with col1:
-        st.subheader("🔴 Memory Usage")
-        st.error("""
-        **Rekomendasi: Perlu Perhatian / Pertimbangkan Scale-Up**
+2. **Mendeteksi perubahan pola**  
+   Jika muncul tren peningkatan yang tidak biasa, hasil prediksi dapat menjadi sinyal dini untuk investigasi lebih lanjut.
 
-        - Prediksi Memory Usage stabil di kisaran **78,05%** selama 180 hari ke depan.
-        - Nilai ini relatif tinggi dan mendekati batas kewajaran untuk lingkungan produksi.
-        - SHAP menunjukkan prediksi sangat dipengaruhi oleh kondisi Memory saat ini dan sebelumnya.
+3. **Mendukung keputusan proaktif**  
+   Rekomendasi right-sizing disusun berdasarkan pola prediksi, bukan hanya berdasarkan kondisi saat ini.
 
-        **Tindakan yang disarankan:**
-        1. Lakukan investigasi kemungkinan memory leak atau proses yang memakan memori tinggi.
-        2. Pertimbangkan penambahan alokasi Memory jika tren tetap tinggi.
-        3. Lakukan monitoring intensif selama 30 hari ke depan.
-        """)
+4. **Menyediakan explainability**  
+   Melalui SHAP, setiap prediksi dapat dijelaskan faktor-faktor yang memengaruhinya, sehingga lebih transparan dan dapat dipertanggungjawabkan.
 
-    with col2:
-        st.subheader("🟢 CPU Usage")
-        st.success("""
-        **Rekomendasi: Maintain (Aman)**
+5. **Mengurangi ketergantungan pada pendekatan reaktif**  
+   Model membantu beralih dari pengelolaan kapasitas yang bersifat manual dan rule-based menjadi lebih terarah.
 
-        - Prediksi CPU Usage stabil di **38,92%**.
-        - Nilai ini masih jauh di bawah tingkat utilisasi tinggi.
-        - Tidak terlihat tren peningkatan yang signifikan.
-
-        **Tindakan yang disarankan:**
-        1. Tidak diperlukan scale-up dalam 6 bulan ke depan.
-        2. Cukup lakukan monitoring rutin.
-        """)
-
-    st.write("---")
-
-    st.subheader("🟡 Write IOPS & Resource Score")
-    st.warning("""
-    **Rekomendasi: Maintain dengan Monitoring**
-
-    - Prediksi Write IOPS berada di kisaran **1.831 – 1.833**.
-    - Fluktuasi selama 180 hari sangat kecil, sehingga dapat dikategorikan relatif stabil berdasarkan pola prediksi model.
-    - Resource Score berada di kisaran **586**.
-    - SHAP menunjukkan bahwa prediksi sangat dipengaruhi oleh **Prev Write IOPS**, **Avg Write IOPS 24H**, dan **Cluster**.
-
-    **Kapan Write IOPS dianggap tidak stabil?**
-    - Terdapat **tren peningkatan berkelanjutan** (contoh: naik dari ~1.800 menjadi >2.500 IOPS dalam beberapa bulan)
-    - Terjadi **lonjakan tajam** sebesar 50% atau lebih dalam periode singkat
-    - Nilai prediksi **mendekati atau melebihi** batas kemampuan kinerja storage yang telah ditetapkan
-    - Fluktuasi sangat tinggi dan tidak berpola
-
-    **Catatan:**
-    Penilaian "stabil" bersifat relatif terhadap hasil prediksi dan pola historis dalam penelitian ini.
-    Belum ada penetapan ambang batas kritis formal (threshold) yang digunakan sebagai acuan mutlak.
-
-    **Tindakan yang disarankan:**
-    1. Pertahankan konfigurasi storage saat ini.
-    2. Tetap perhatikan perubahan pola Cluster (hasil GMM).
-    3. Lakukan review berkala setiap akhir bulan.
-
-    """)
-
-    st.info("""
-    **Catatan Transparansi (untuk Audit):**
-    Setiap rekomendasi di atas dapat ditelusuri kembali ke hasil prediksi model dan kontribusi fitur
-    yang dihitung menggunakan SHAP. Pendekatan ini mendukung kebutuhan transparansi dan
-    akuntabilitas dalam pengelolaan infrastruktur di lingkungan perbankan.
-    """)
+Penetapan threshold formal dapat dilakukan pada tahap implementasi selanjutnya dengan mengacu pada spesifikasi teknis infrastruktur yang digunakan.
+""")
