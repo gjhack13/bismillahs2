@@ -220,14 +220,6 @@ elif page == "3. Visualisasi XGBoost":
     fig_fi.update_layout(height=500)
     st.plotly_chart(fig_fi, use_container_width=True)
 
-    if metric == "Write_IOPS":
-    st.info("""
-    **Mengapa Write IOPS ditampilkan?**  
-    Write IOPS merupakan salah satu metrik kritis pada infrastruktur VMware vSAN karena mencerminkan beban operasi tulis storage. 
-    Dalam penelitian ini, Write IOPS menjadi target prediksi sekaligus fitur yang paling berpengaruh pada model XGBoost 
-    karena memiliki fluktuasi tinggi dan ketergantungan temporal yang kuat.
-    """)
-
     st.markdown("""
 ### Mengapa Prev Write IOPS Paling Dominan?
 
@@ -244,6 +236,21 @@ Dari hasil Feature Importance model Hybrid XGBoost, fitur **Prev Write IOPS** se
 
 4. **Implikasi terhadap Penelitian**
    Temuan ini memperkuat justifikasi penggunaan pendekatan Hybrid. Hasil GMM Clustering (`Cluster`) juga muncul sebagai fitur penting, yang menunjukkan bahwa pengelompokan pola workload membantu model memahami perbedaan karakteristik beban (normal, weekend, high load). Kombinasi antara histori IOPS dan informasi cluster inilah yang membuat model lebih unggul dibandingkan pendekatan forecasting biasa.
+
+
+
+
+**Pengaruh Write IOPS terhadap Penelitian**
+
+Write IOPS memiliki pengaruh signifikan dalam penelitian ini karena:
+1. Menjadi fitur dengan kontribusi tertinggi pada model XGBoost dan SHAP.
+2. Membantu model menangkap ketergantungan temporal pada data storage vSAN.
+3. Turut memengaruhi kualitas prediksi Resource Score.
+4. Memperkuat temuan bahwa pendekatan Hybrid (GMM + XGBoost) mampu memanfaatkan pola workload yang berbeda.
+
+Meskipun memiliki pengaruh besar terhadap model, nilai prediksi Write IOPS selama 180 hari ke depan relatif stabil, 
+sehingga rekomendasi right-sizing tetap pada kategori Maintain.
+
 """)
 
 # ==================== HALAMAN 4: INTERPRETASI SHAP ====================
