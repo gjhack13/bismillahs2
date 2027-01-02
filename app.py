@@ -313,6 +313,19 @@ elif page == "4. Interpretasi SHAP":
     - Munculnya fitur **Cluster** sebagai salah satu yang penting menunjukkan bahwa hasil GMM bermanfaat bagi model.
     - Write IOPS dan Resource Score sangat dipengaruhi oleh histori IOPS.
     - CPU dan Memory lebih bergantung pada nilai historisnya sendiri.
+
+    **Pengaruh Write IOPS terhadap Penelitian**
+
+Write IOPS memiliki pengaruh signifikan dalam penelitian ini karena:
+1. Menjadi fitur dengan kontribusi tertinggi pada model XGBoost dan SHAP.
+2. Membantu model menangkap ketergantungan temporal pada data storage vSAN.
+3. Turut memengaruhi kualitas prediksi Resource Score.
+4. Memperkuat temuan bahwa pendekatan Hybrid (GMM + XGBoost) mampu memanfaatkan pola workload yang berbeda.
+
+Meskipun memiliki pengaruh besar terhadap model, nilai prediksi Write IOPS selama 180 hari ke depan relatif stabil, 
+sehingga rekomendasi right-sizing tetap pada kategori Maintain.
+
+
     """)
 
 # ==================== HALAMAN 5: REKOMENDASI RIGHT-SIZING ====================
