@@ -269,22 +269,10 @@ elif page == "4. Interpretasi SHAP":
     """)
 
     st.info("""
-**Cara Membaca Nilai pada Grafik SHAP**
-
-Nilai yang ditampilkan adalah **Mean Absolute SHAP**. Semakin besar nilainya, semakin besar kontribusi fitur tersebut terhadap prediksi.
-
-**Panduan kasar:**
-- **Nilai tinggi** → Fitur benar-benar berkontribusi (digunakan model)
-- **Nilai sangat kecil** (mendekati 0) → Fitur hampir tidak berpengaruh
-
-**Contoh dari hasil penelitian:**
-- Write IOPS: Prev Write IOPS (±500) → kontribusi sangat tinggi
-- Resource Score: Prev Write IOPS (±150) → kontribusi tinggi
-- CPU Usage: CPU Usage (±2,6) → kontribusi dominan pada skalanya
-- Memory / fitur lain pada CPU: nilai < 0,1 → hampir tidak berkontribusi
-
-Catatan: Besaran angka tidak bisa dibandingkan langsung antar target karena skala metrik berbeda (IOPS vs persentase).
-""")
+    **Perbedaan penting:**
+    - **XGBoost** → menghasilkan angka prediksi
+    - **SHAP** → menjelaskan faktor yang mendorong prediksi tersebut
+    """)
 
     shap_data = {
         "Write IOPS": {
@@ -339,9 +327,6 @@ sehingga rekomendasi right-sizing tetap pada kategori Maintain.
 
 
     """)
-
-    st.write("---")
-st.subheader("📌 Kesimpulan Akhir Analisis SHAP")
 
 st.success("""
 Analisis SHAP menunjukkan bahwa model Hybrid XGBoost dapat diinterpretasikan dengan baik pada seluruh target prediksi. 
