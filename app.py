@@ -72,47 +72,47 @@ else:
 if page == "1. Prediksi Kapasitas":
     st.header("📈 Prediksi Kapasitas 180 Hari ke Depan")
 
-if df_forecast is not None:
-    cpu_avg = df_forecast['CPU_Usage'].mean()
-    mem_avg = df_forecast['Memory_Usage'].mean()
-    iops_avg = df_forecast['Write_IOPS'].mean()
-    score_avg = df_forecast['Resource_Score'].mean()
+    if df_forecast is not None:
+        cpu_avg = df_forecast['CPU_Usage'].mean()
+        mem_avg = df_forecast['Memory_Usage'].mean()
+        iops_avg = df_forecast['Write_IOPS'].mean()
+        score_avg = df_forecast['Resource_Score'].mean()
 
-    col1, col2, col3, col4 = st.columns(4)
+        col1, col2, col3, col4 = st.columns(4)
 
-    # CPU
-    if cpu_avg >= 70:
-        col1.metric("Rata-rata CPU Usage", f"{cpu_avg:.2f}%", delta="Perlu Perhatian", delta_color="inverse")
-    elif cpu_avg >= 50:
-        col1.metric("Rata-rata CPU Usage", f"{cpu_avg:.2f}%", delta="Perlu Monitoring", delta_color="off")
-    else:
-        col1.metric("Rata-rata CPU Usage", f"{cpu_avg:.2f}%", delta="Aman", delta_color="normal")
+        # CPU
+        if cpu_avg >= 70:
+            col1.metric("Rata-rata CPU Usage", f"{cpu_avg:.2f}%", delta="Perlu Perhatian", delta_color="inverse")
+        elif cpu_avg >= 50:
+            col1.metric("Rata-rata CPU Usage", f"{cpu_avg:.2f}%", delta="Perlu Monitoring", delta_color="off")
+        else:
+            col1.metric("Rata-rata CPU Usage", f"{cpu_avg:.2f}%", delta="Aman", delta_color="normal")
 
-    # Memory
-    if mem_avg >= 80:
-        col2.metric("Rata-rata Memory Usage", f"{mem_avg:.2f}%", delta="Perlu Perhatian", delta_color="inverse")
-    elif mem_avg >= 70:
-        col2.metric("Rata-rata Memory Usage", f"{mem_avg:.2f}%", delta="Perlu Monitoring", delta_color="off")
-    else:
-        col2.metric("Rata-rata Memory Usage", f"{mem_avg:.2f}%", delta="Aman", delta_color="normal")
+        # Memory
+        if mem_avg >= 80:
+            col2.metric("Rata-rata Memory Usage", f"{mem_avg:.2f}%", delta="Perlu Perhatian", delta_color="inverse")
+        elif mem_avg >= 70:
+            col2.metric("Rata-rata Memory Usage", f"{mem_avg:.2f}%", delta="Perlu Monitoring", delta_color="off")
+        else:
+            col2.metric("Rata-rata Memory Usage", f"{mem_avg:.2f}%", delta="Aman", delta_color="normal")
 
-    # Write IOPS (contoh threshold, bisa disesuaikan)
-    if iops_avg >= 5000:
-        col3.metric("Rata-rata Write IOPS", f"{iops_avg:.0f}", delta="Perlu Perhatian", delta_color="inverse")
-    elif iops_avg >= 3000:
-        col3.metric("Rata-rata Write IOPS", f"{iops_avg:.0f}", delta="Perlu Monitoring", delta_color="off")
-    else:
-        col3.metric("Rata-rata Write IOPS", f"{iops_avg:.0f}", delta="Stabil", delta_color="normal")
+        # Write IOPS
+        if iops_avg >= 5000:
+            col3.metric("Rata-rata Write IOPS", f"{iops_avg:.0f}", delta="Perlu Perhatian", delta_color="inverse")
+        elif iops_avg >= 3000:
+            col3.metric("Rata-rata Write IOPS", f"{iops_avg:.0f}", delta="Perlu Monitoring", delta_color="off")
+        else:
+            col3.metric("Rata-rata Write IOPS", f"{iops_avg:.0f}", delta="Stabil", delta_color="normal")
 
-    # Resource Score
-    if score_avg >= 70:
-        col4.metric("Rata-rata Resource Score", f"{score_avg:.0f}", delta="Perlu Perhatian", delta_color="inverse")
-    elif score_avg >= 50:
-        col4.metric("Rata-rata Resource Score", f"{score_avg:.0f}", delta="Perlu Monitoring", delta_color="off")
-    else:
-        col4.metric("Rata-rata Resource Score", f"{score_avg:.0f}", delta="Aman", delta_color="normal")
+        # Resource Score
+        if score_avg >= 70:
+            col4.metric("Rata-rata Resource Score", f"{score_avg:.0f}", delta="Perlu Perhatian", delta_color="inverse")
+        elif score_avg >= 50:
+            col4.metric("Rata-rata Resource Score", f"{score_avg:.0f}", delta="Perlu Monitoring", delta_color="off")
+        else:
+            col4.metric("Rata-rata Resource Score", f"{score_avg:.0f}", delta="Aman", delta_color="normal")
 
-    st.write("---")
+        st.write("---")
 
         metric = st.selectbox(
             "Pilih Metrik:",
@@ -145,6 +145,7 @@ if df_forecast is not None:
             'Resource_Score': 'mean'
         }).round(2)
         st.dataframe(monthly, use_container_width=True)
+
     else:
         st.info("Silakan unggah file prediksi 180 hari di sidebar.")
 
